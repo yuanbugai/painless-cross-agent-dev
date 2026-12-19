@@ -4,25 +4,15 @@
 from __future__ import annotations
 
 import argparse
-import io
 import json
+import os
+import subprocess
 import sys
-import tarfile
-import urllib.error
-import urllib.request
+import tempfile
 from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[1]
 MARKER = ROOT / ".painless-template.json"
-
-
-def fetch(url: str) -> bytes:
-    request = urllib.request.Request(
-        url,
-        headers={"User-Agent": "painless-cross-agent-dev-template-sync"},
-    )
-    with urllib.request.urlopen(request, timeout=30) as response:
-        return response.read()
 
 
 def safe_relative(value: str) -> PurePosixPath:
@@ -52,72 +42,79 @@ def main() -> int:
 
     changed: list[str] = []
     errors: list[str] = []
-    archive_url = f"https://github.com/{repository}/archive/refs/heads/main.tar.gz"
-    try:
-        archive_data = fetch(archive_url)
-        archive = tarfile.open(fileobj=io.BytesIO(archive_data), mode="r:gz")
-        members = {
-            member.name: member
-            for member in archive.getmembers()
-            if member.isfile()
-        }
-        first = next(iter(members), "")
-        prefix = first.split("/", 1)[0]
-        if not prefix:
-            raise ValueError("Template archive is empty")
-
-        def read_member(relative: str) -> bytes:
-            member = members.get(f"{prefix}/{relative}")
-            if member is None:
-                raise FileNotFoundError(relative)
-            extracted = archive.extractfile(member)
-            if extracted is None:
-                raise FileNotFoundError(relative)
-            return extracted.read()
+    with tempfile.TemporaryDirectory(prefix="painless-template-") as temp_dir:
+        template_dir = Path(temp_dir) / "template"
+        environment = dict(os.environ)
+        environment["GIT_TERMINAL_PROMPT"] = "0"
+        try:
+            cloned = subprocess.run(
+                [
+                    "git",
+                    "clone",
+                    "--quiet",
+                    "--depth",
+                    "1",
+                    "--single-branch",
+                    "--branch",
+                    "main",
+                    f"https://github.com/{repository}.git",
+                    str(template_dir),
+                ],
+                check=False,
+                capture_output=True,
+                text=True,
+                timeout=60,
+                env=environment,
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            print(f"Unable to clone template repository: {exc}", file=sys.stderr)
+            return 2
+        if cloned.returncode != 0:
+            print(
+                f"Unable to clone template repository: {cloned.stderr.strip()}",
+                file=sys.stderr,
+            )
+            return 2
 
         remote_marker = json.loads(
-            read_member(".painless-template.json").decode("utf-8")
+            (template_dir / ".painless-template.json").read_text(encoding="utf-8")
         )
-    except (OSError, urllib.error.URLError, ValueError, tarfile.TarError, FileNotFoundError) as exc:
-        print(f"Unable to read template archive: {exc}", file=sys.stderr)
-        return 2
-    managed = remote_marker.get("managed_files") or marker.get("managed_files") or []
-    if not isinstance(managed, list):
-        print("managed_files must be a list.", file=sys.stderr)
-        return 1
+        managed = remote_marker.get("managed_files") or marker.get("managed_files") or []
+        if not isinstance(managed, list):
+            print("managed_files must be a list.", file=sys.stderr)
+            return 1
 
-    version_changed = marker.get("version") != remote_marker.get("version")
-    managed_changed = marker.get("managed_files") != managed
-    if version_changed or managed_changed:
-        changed.append(".painless-template.json")
-        if not args.check:
-            marker["version"] = remote_marker.get("version", marker.get("version"))
-            marker["managed_files"] = managed
-            MARKER.write_text(
-                json.dumps(marker, ensure_ascii=False, indent=2) + "\n",
-                encoding="utf-8",
-            )
+        version_changed = marker.get("version") != remote_marker.get("version")
+        managed_changed = marker.get("managed_files") != managed
+        if version_changed or managed_changed:
+            changed.append(".painless-template.json")
+            if not args.check:
+                marker["version"] = remote_marker.get("version", marker.get("version"))
+                marker["managed_files"] = managed
+                MARKER.write_text(
+                    json.dumps(marker, ensure_ascii=False, indent=2) + "\n",
+                    encoding="utf-8",
+                )
 
-    for value in managed:
-        try:
-            relative = safe_relative(str(value))
-        except ValueError as exc:
-            errors.append(str(exc))
-            continue
-        try:
-            remote = read_member(relative.as_posix())
-        except (FileNotFoundError, tarfile.TarError) as exc:
-            errors.append(f"{relative}: {exc}")
-            continue
-        target = ROOT.joinpath(*relative.parts)
-        local = target.read_bytes() if target.is_file() else None
-        if local == remote:
-            continue
-        changed.append(relative.as_posix())
-        if not args.check:
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(remote)
-    archive.close()
+        for value in managed:
+            try:
+                relative = safe_relative(str(value))
+            except ValueError as exc:
+                errors.append(str(exc))
+                continue
+            source = template_dir.joinpath(*relative.parts)
+            if not source.is_file():
+                errors.append(f"{relative}: missing in template")
+                continue
+            remote = source.read_bytes()
+            target = ROOT.joinpath(*relative.parts)
+            local = target.read_bytes() if target.is_file() else None
+            if local == remote:
+                continue
+            changed.append(relative.as_posix())
+            if not args.check:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(remote)
 
     for item in changed:
         print(("OUTDATED: " if args.check else "UPDATED: ") + item)
