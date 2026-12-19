@@ -3,10 +3,10 @@
 > 这是跨电脑、跨 Agent 的实时工作记忆。开始任务前先读，结束任务前替换过期内容，不要追加聊天流水账。
 
 <!-- HANDOFF_META_START -->
-- 更新时间: 2026-12-19T07:19:29Z
-- 分支: `HEAD`
-- 基线提交: `unborn`
-- 快照包含变更: `.clinerules`, `.continue/rules/00-project.md`, `.cursor/rules/00-project.mdc`, `.cursorrules`, `.gitattributes`, `.github/copilot-instructions.md`, `.github/dependabot.yml`, `.github/workflows/deploy.yml`, `.github/workflows/verify.yml`, `.gitignore`, `.junie/guidelines.md`, `.painless-template.json`, `.roo/rules/00-project.md`, `.windsurfrules`, `AGENTS.md`, `AGENT_START.md`, `CHANGELOG.md`, `CLAUDE.md`, `CONVENTIONS.md`, `GEMINI.md` 等 32 个文件
+- 更新时间: 2026-12-19T07:19:35Z
+- 分支: `main`
+- 基线提交: `4559f16248d7`
+- 快照包含变更: 无
 <!-- HANDOFF_META_END -->
 
 ## 当前目标
