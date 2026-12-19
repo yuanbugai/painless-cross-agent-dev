@@ -2,5 +2,25 @@
   "schema": 1,
   "template": "yuanbugai/painless-cross-agent-dev",
   "version": "1.0.0",
-  "bootstrap_state": "template"
+  "bootstrap_state": "template",
+  "managed_files": [
+    "AGENT_START.md",
+    "CLAUDE.md",
+    "GEMINI.md",
+    "QWEN.md",
+    "CONVENTIONS.md",
+    ".cursorrules",
+    ".cursor/rules/00-project.mdc",
+    ".github/copilot-instructions.md",
+    ".clinerules",
+    ".windsurfrules",
+    ".roo/rules/00-project.md",
+    ".continue/rules/00-project.md",
+    ".junie/guidelines.md",
+    ".github/workflows/verify.yml",
+    ".github/workflows/template-sync.yml",
+    "scripts/handoff.py",
+    "scripts/audit_context.py",
+    "scripts/sync_template.py"
+  ]
 }

@@ -12,6 +12,7 @@
 - **持续集成**：GitHub Actions 在每次推送和 PR 时运行 `scripts/verify.py`。
 - **持续部署入口**：配置 `DEPLOY_COMMAND` 或项目部署脚本后，主分支更新会自动部署。
 - **持续更新**：Dependabot 自动更新 GitHub Actions，项目可按技术栈继续添加生态配置。
+- **自动模板同步**：派生项目每周自动同步基项目的通用入口、交接脚本和上下文审计脚本；项目专属文件不会被覆盖。
 - **新项目自举**：`scripts/bootstrap_project.py` 识别技术栈并生成首轮项目文档。
 
 ## 使用方式
@@ -56,6 +57,10 @@
 ## 持续部署
 
 `deploy.yml` 在主分支推送后运行 `scripts/deploy.py`。默认不执行操作；设置仓库变量 `DEPLOY_COMMAND` 后执行对应命令，或由 Agent 按项目目标改写部署脚本并配置所需 Secrets。
+
+## 自动模板更新
+
+`.painless-template.json` 的 `managed_files` 列出基项目负责维护的通用文件。派生项目中的 `template-sync.yml` 每周运行 `scripts/sync_template.py`，有更新时自动提交并推送。项目架构、功能索引、业务代码、验证命令和部署脚本不在托管列表中，不会被覆盖。
 
 ## 安全边界
 

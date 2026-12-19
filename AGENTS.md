@@ -37,6 +37,9 @@ python scripts\handoff.py checkpoint --message "handoff: <摘要>" --push
 5. 不声称运行了未执行的检查。测试依赖必须随干净克隆可用。
 6. 项目技术栈确定后，更新 `scripts/verify.py`、`scripts/deploy.py` 和对应 CI/CD 配置。
 7. 根入口保持在 6 KB 以内，工具专用入口保持在 4 KB 以内。
+8. `.painless-template.json` 的 `managed_files` 由模板同步维护，不要在其中加入项目专属逻辑；项目逻辑放入其他文件。
+
+初始化后的项目可在任务开始时运行 `python scripts/sync_template.py`，获取最新通用入口和交接脚本。基项目会通过定时工作流自动执行同一同步。
 
 ## 按需读取
 

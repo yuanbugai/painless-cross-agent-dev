@@ -44,6 +44,15 @@ python scripts/handoff.py checkpoint --message "handoff: 简要说明" --push
 - 需要凭据时，由 Agent 在 `.github/workflows/deploy.yml` 中显式映射 GitHub Secrets。
 - 未配置部署命令时，工作流安全跳过，不会误操作外部环境。
 
+## 自动模板同步
+
+```powershell
+python scripts/sync_template.py --check
+python scripts/sync_template.py
+```
+
+同步范围由 `.painless-template.json` 的 `managed_files` 决定。项目专属文档、业务代码、`scripts/verify.py` 和部署逻辑不会被覆盖。
+
 ## 新项目需要补充
 
 - 实际依赖安装方式。
