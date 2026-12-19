@@ -3,10 +3,10 @@
 > 这是跨电脑、跨 Agent 的实时工作记忆。开始任务前先读，结束任务前替换过期内容，不要追加聊天流水账。
 
 <!-- HANDOFF_META_START -->
-- 更新时间: 2026-12-19T07:24:08Z
+- 更新时间: 2026-12-19T07:25:02Z
 - 分支: `main`
-- 基线提交: `911cf62a4977`
-- 快照包含变更: `scripts/sync_template.py`
+- 基线提交: `8bb2a4103343`
+- 快照包含变更: `.github/workflows/deploy.yml`, `.github/workflows/template-sync.yml`, `.github/workflows/verify.yml`
 <!-- HANDOFF_META_END -->
 
 ## 当前目标
