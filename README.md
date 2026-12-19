@@ -17,11 +17,13 @@
 
 ## 使用方式
 
-1. 在 GitHub 仓库页面点击 **Use this template**，或直接 clone。
+1. 在 GitHub 仓库页面点击 **Use this template**；若直接 clone 基项目作为新项目，见下方说明。
 2. 打开任意 Agent，它会读取项目入口。
 3. 首次使用时 Agent 自动运行 `scripts/bootstrap_project.py`，根据实际代码初始化文档。
 4. 之后每次任务由 Agent 更新实时交接、验证、提交并推送。
 5. 其他设备只需执行 `git pull` 并打开项目。
+
+基项目仓库本身用于维护模板，不运行 bootstrap。直接 clone 基项目并把它当作新项目时，首次显式运行 `python scripts/bootstrap_project.py --allow-base-clone`；通过 **Use this template** 创建的仓库不需要这个参数。
 
 ## 跨设备流程
 

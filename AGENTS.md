@@ -6,18 +6,21 @@
 
 本仓库是跨电脑、跨 Agent、跨模型持续开发的基项目。代码、任务状态、关键决策、验证结果和下一步全部保存在仓库中，不依赖聊天记录、某个模型或某台电脑的本地记忆。
 
-如果 `.painless-template.json` 的 `bootstrap_state` 仍为 `template`，当前仓库是刚从模板创建的新项目。第一个 Agent 必须先运行：
+仓库角色按以下规则判断：
+
+- `git remote get-url origin` 指向 `yuanbugai/painless-cross-agent-dev`：当前是基项目本身，不要运行 bootstrap，直接维护模板、脚本和文档。
+- `.painless-template.json` 的 `bootstrap_state` 为 `template` 且 origin 指向其他仓库：当前是从模板创建的新项目。第一个 Agent 必须先运行：
 
 ```powershell
 python scripts\bootstrap_project.py
 ```
 
-随后阅读实际代码，替换模板化的项目文档，再开始功能开发。
+随后阅读实际代码，替换模板化的项目文档，再开始功能开发。直接 clone 基项目并把它当作新项目时，显式运行 `python scripts\bootstrap_project.py --allow-base-clone`。
 
 ## 强制接续协议
 
 1. 开始任何任务前先读 `docs/ai/HANDOFF.md`，只再读取与当前任务相关的架构、功能索引或验证章节。
-2. 新模板项目先完成初始化；不要直接开发，也不要把基项目说明当成业务架构。
+2. 新模板项目先完成初始化；基项目本身不要初始化；不要把基项目说明当成派生项目的业务架构。
 3. 修改代码并运行与改动匹配的测试，再运行 `python scripts\verify.py`。
 4. 任务结束前替换 `HANDOFF.md` 的过期内容并运行 `python scripts\handoff.py check`。
 5. 本模板明确授权自动检查点：验证通过、工作区只包含当前任务改动且未发现敏感路径时，运行：

@@ -1,7 +1,8 @@
 {
   "schema": 1,
   "template": "yuanbugai/painless-cross-agent-dev",
-  "version": "1.0.0",
+  "version": "1.0.1",
+  "repository_role": "template",
   "bootstrap_state": "template",
   "managed_files": [
     "AGENT_START.md",

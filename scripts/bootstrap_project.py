@@ -13,6 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MARKER = ROOT / ".painless-template.json"
+BASE_REPOSITORY = "yuanbugai/painless-cross-agent-dev"
 SKIP_DIRS = {
     ".git",
     ".venv",
@@ -74,6 +75,26 @@ def git_remote() -> str:
         text=True,
     )
     return result.stdout.strip() if result.returncode == 0 else ""
+
+
+def normalize_remote(url: str) -> str:
+    value = url.strip().rstrip("/")
+    if value.lower().endswith(".git"):
+        value = value[:-4]
+    lower = value.lower()
+    for prefix in (
+        "https://github.com/",
+        "http://github.com/",
+        "ssh://git@github.com/",
+        "git@github.com:",
+    ):
+        if lower.startswith(prefix):
+            return lower[len(prefix) :]
+    return lower
+
+
+def is_base_template_origin() -> bool:
+    return normalize_remote(git_remote()) == BASE_REPOSITORY.lower()
 
 
 def scan_project() -> dict:
@@ -194,7 +215,21 @@ def main() -> int:
     parser.add_argument("--name", help="Project name; defaults to the repository directory.")
     parser.add_argument("--description", default="", help="Short project description.")
     parser.add_argument("--force", action="store_true", help="Reinitialize an initialized repository.")
+    parser.add_argument(
+        "--allow-base-clone",
+        action="store_true",
+        help="Allow a direct clone of the base template to be initialized as a new project.",
+    )
     args = parser.parse_args()
+
+    if is_base_template_origin() and not args.allow_base_clone:
+        print(
+            "Base template repository detected; refusing to initialize the template itself. "
+            "Use GitHub 'Use this template' for a new repository, or pass "
+            "--allow-base-clone if this clone is intentionally a new project.",
+            file=sys.stderr,
+        )
+        return 2
 
     if not MARKER.is_file():
         print(f"Template marker not found: {MARKER}", file=sys.stderr)
@@ -343,6 +378,7 @@ python scripts/handoff.py checkpoint --message "handoff: 简要说明" --push
 
     marker.update(
         {
+            "repository_role": "project",
             "bootstrap_state": "initialized",
             "project_name": project,
             "project_description": description,
