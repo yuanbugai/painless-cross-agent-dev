@@ -4,8 +4,10 @@
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import sys
+import tarfile
 import urllib.error
 import urllib.request
 from pathlib import Path, PurePosixPath
@@ -19,7 +21,7 @@ def fetch(url: str) -> bytes:
         url,
         headers={"User-Agent": "painless-cross-agent-dev-template-sync"},
     )
-    with urllib.request.urlopen(request, timeout=20) as response:
+    with urllib.request.urlopen(request, timeout=30) as response:
         return response.read()
 
 
@@ -50,14 +52,34 @@ def main() -> int:
 
     changed: list[str] = []
     errors: list[str] = []
-    marker_url = (
-        f"https://raw.githubusercontent.com/{repository}/main/"
-        ".painless-template.json"
-    )
+    archive_url = f"https://github.com/{repository}/archive/refs/heads/main.tar.gz"
     try:
-        remote_marker = json.loads(fetch(marker_url).decode("utf-8"))
-    except (OSError, urllib.error.URLError, ValueError) as exc:
-        print(f"Unable to read template manifest: {exc}", file=sys.stderr)
+        archive_data = fetch(archive_url)
+        archive = tarfile.open(fileobj=io.BytesIO(archive_data), mode="r:gz")
+        members = {
+            member.name: member
+            for member in archive.getmembers()
+            if member.isfile()
+        }
+        first = next(iter(members), "")
+        prefix = first.split("/", 1)[0]
+        if not prefix:
+            raise ValueError("Template archive is empty")
+
+        def read_member(relative: str) -> bytes:
+            member = members.get(f"{prefix}/{relative}")
+            if member is None:
+                raise FileNotFoundError(relative)
+            extracted = archive.extractfile(member)
+            if extracted is None:
+                raise FileNotFoundError(relative)
+            return extracted.read()
+
+        remote_marker = json.loads(
+            read_member(".painless-template.json").decode("utf-8")
+        )
+    except (OSError, urllib.error.URLError, ValueError, tarfile.TarError, FileNotFoundError) as exc:
+        print(f"Unable to read template archive: {exc}", file=sys.stderr)
         return 2
     managed = remote_marker.get("managed_files") or marker.get("managed_files") or []
     if not isinstance(managed, list):
@@ -82,10 +104,9 @@ def main() -> int:
         except ValueError as exc:
             errors.append(str(exc))
             continue
-        url = f"https://raw.githubusercontent.com/{repository}/main/{relative.as_posix()}"
         try:
-            remote = fetch(url)
-        except (OSError, urllib.error.URLError) as exc:
+            remote = read_member(relative.as_posix())
+        except (FileNotFoundError, tarfile.TarError) as exc:
             errors.append(f"{relative}: {exc}")
             continue
         target = ROOT.joinpath(*relative.parts)
@@ -96,6 +117,7 @@ def main() -> int:
         if not args.check:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(remote)
+    archive.close()
 
     for item in changed:
         print(("OUTDATED: " if args.check else "UPDATED: ") + item)
