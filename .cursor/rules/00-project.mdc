@@ -1,0 +1,8 @@
+---
+description: 跨电脑持续开发入口
+alwaysApply: true
+---
+
+先读取 `AGENTS.md` 和 `docs/ai/HANDOFF.md`。
+
+只按当前任务读取 `docs/ai/` 中相关章节。任务结束前更新实时交接、运行 `scripts/verify.py`，并按根规则执行自动检查点。

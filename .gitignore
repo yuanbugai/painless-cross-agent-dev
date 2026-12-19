@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Node
+node_modules/
+.next/
+dist/
+build/
+coverage/
+
+# Secrets and local runtime
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+access_token.txt
+holdings.json
+credentials.json
+secrets.json
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+
+# Editors and operating systems
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
